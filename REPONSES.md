@@ -47,3 +47,24 @@ Le découvrir dans la CI est préférable :
 - l'erreur est signalée en quelques secondes, avant la fusion dans `main` ;
 - le CD ne démarre que si la CI est verte : l'erreur n'atteint jamais le cluster ;
 - au déploiement, la même erreur ferait échouer la mise en production, ou laisserait l'application à moitié mise à jour.
+
+## Partie 4 – CD, étape 1 : construire et publier l'image
+
+### Q6. Pourquoi actions/checkout utilise-t-il ref: ${{ github.event.workflow_run.head_sha }} ? Que se passerait-il sans cela si un second push arrivait pendant que le CD tourne ?
+
+Un workflow déclenché par `workflow_run` ne s'exécute pas sur le commit testé par la CI, mais sur **le dernier commit de `main`** au moment où il démarre. `head_sha` désigne précisément le commit que la CI vient de valider.
+
+Sans cela, si un second push arrive pendant que la CI ou le CD tourne, le CD récupérerait ce nouveau commit, **pas encore testé**, et publierait une image non validée, avec un tag qui ne correspond pas au run de CI.
+
+### Q7. Pourquoi publie-t-on l'image avec le tag SHA en plus de latest ?
+
+`latest` est déplacé à chaque publication : il ne dit pas quelle version tourne. Le tag SHA est **unique et immuable** :
+
+- **Traçabilité :** on sait exactement quel commit est déployé.
+- **Retour arrière :** on peut redéployer une version précédente avec son tag.
+- **Mise à jour fiable :** changer de tag dans le Deployment force Kubernetes à télécharger la nouvelle image et à lancer un rollout. Avec `latest`, la référence ne change pas et Kubernetes peut garder l'ancienne image.
+
+### Q8. Comment la valeur sha_short passe-t-elle d'une étape à l'autre, puis d'un job à l'autre ?
+
+1. **Step → step :** la step d'`id: meta` écrit `sha_short=...` dans le fichier `$GITHUB_OUTPUT`. Les steps suivantes du même job la lisent avec `${{ steps.meta.outputs.sha_short }}`.
+2. **Job → job :** le job la déclare dans ses `outputs:` (`image_tag: ${{ steps.meta.outputs.sha_short }}`). Un autre job qui le cite dans `needs: docker-build-push` la lit avec `${{ needs.docker-build-push.outputs.image_tag }}`.
