@@ -69,8 +69,15 @@ jobs:
           echo "${{ secrets.KUBECONFIG_CONTENT }}" > ~/.kube/config
           chmod 600 ~/.kube/config
 
+      # Le registry Terraform répond parfois en timeout : on réessaie jusqu'à 3 fois
       - name: Initialiser Terraform
-        run: terraform init
+        run: |
+          for i in 1 2 3; do
+            terraform init -input=false && exit 0
+            echo "terraform init a échoué (essai $i/3), nouvel essai dans 15 s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Vérifier le formatage et la syntaxe
         run: |
