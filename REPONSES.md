@@ -133,3 +133,16 @@ Pour les utilisateurs, cela garantit **aucune coupure de service** : il y a touj
 ### Q15. Pourquoi needs: [terraform-infra, docker-build-push] ?
 
 Un job ne peut lire `needs.<job>.outputs` que pour les jobs **listés directement** dans son `needs`. La dépendance indirecte (via `terraform-infra`) suffit pour l'ordre, mais **pas** pour l'accès aux outputs. `k8s-deploy` a besoin de `needs.docker-build-push.outputs.image_tag` : il doit donc citer `docker-build-push` explicitement.
+
+## Partie 7 – Rendre l'application publique avec une Route
+
+### Q16. Différence entre un Service et une Route ? Pourquoi les deux ?
+
+- **Service (ClusterIP) :** adresse **interne** stable, qui répartit le trafic vers les pods `app: fastapi`.
+- **Route :** expose ce Service **sur Internet** avec un nom d'hôte public, via le routeur OpenShift.
+
+Il faut les deux : la Route pointe vers le Service, et le Service pointe vers les pods.
+
+### Q17. Pourquoi http://…/docs marchait mais pas https://…/docs ?
+
+La Route n'avait **aucune config TLS** : le routeur ne savait servir que du HTTP pour elle. En HTTPS, il ne trouve aucune route correspondante, d'où « Application is not available ». Le problème venait de la Route, pas des pods. On l'a corrigé avec `tls: termination: edge`.
