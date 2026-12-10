@@ -178,6 +178,14 @@ La Route n'avait **aucune config TLS** : le routeur ne savait servir que du HTTP
 | Noms des pods | `oc get pods -n imanesaoudi2004-dev` | `fastapi-deployment-7d95cb6fcb-46gkn`, `fastapi-deployment-7d95cb6fcb-btbj2` | _à compléter_ |
 | Historique des révisions | `oc rollout history deployment/fastapi-deployment` | dernière révision : **12** | _à compléter_ |
 
+### 8.2 – Expérience A : CI rouge, CD ignoré
+
+**Remarque :** au premier push (`2508267`), la CI était verte à tort. La condition `if ls tests test_*.py *_test.py` renvoyait le code 2 (aucun `test_*.py` à la racine), donc pytest était sauté. J'ai corrigé avec `if [ -d tests ]` (commit `faac6a8`).
+
+Après la correction, la CI est **rouge** (`test_root_message` attend l'ancien message) et le CD #12 apparaît avec tous ses jobs **skipped**. Le déploiement n'a pas bougé : image `2508267`, mêmes pods, révision 14.
+
+![CI rouge et CD ignoré](ci-rouge-cd-skipped.png)
+
 ### Q18. Pourquoi le CD apparaît-il alors qu'il n'a rien déployé ? Quelle ligne ?
 
 `on: workflow_run: types: [completed]` déclenche le CD à **chaque fin** de CI, qu'elle réussisse ou échoue. C'est la ligne `if: ${{ github.event.workflow_run.conclusion == 'success' }}` du job `docker-build-push` qui le fait sauter (skipped). Les jobs suivants sont sautés eux aussi, via `needs`.
