@@ -148,6 +148,14 @@ Host : `fastapi-route-imanesaoudi2004-dev.apps.rm2.thpm.p1.openshiftapps.com`. E
 
 ![HTTPS avec TLS edge](route-https-tls.png)
 
+### 7.3 – Nouvelle route /medicine déployée automatiquement
+
+Après le push de `GET /medicine`, la CI puis le CD (Build & Push → Terraform → Kubernetes) ont déployé la nouvelle version sans intervention manuelle :
+
+![Swagger avec /medicine](medicine-docs.png)
+
+![Réponse de /medicine en HTTPS](medicine-endpoint.png)
+
 ### Q16. Différence entre un Service et une Route ? Pourquoi les deux ?
 
 - **Service (ClusterIP) :** adresse **interne** stable, qui répartit le trafic vers les pods `app: fastapi`.
