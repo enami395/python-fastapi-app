@@ -68,3 +68,16 @@ Sans cela, si un second push arrive pendant que la CI ou le CD tourne, le CD ré
 
 1. **Step → step :** la step d'`id: meta` écrit `sha_short=...` dans le fichier `$GITHUB_OUTPUT`. Les steps suivantes du même job la lisent avec `${{ steps.meta.outputs.sha_short }}`.
 2. **Job → job :** le job la déclare dans ses `outputs:` (`image_tag: ${{ steps.meta.outputs.sha_short }}`). Un autre job qui le cite dans `needs: docker-build-push` la lit avec `${{ needs.docker-build-push.outputs.image_tag }}`.
+
+## Partie 5 – CD, étape 2 : l'infrastructure avec Terraform
+
+### Q9. Différence entre terraform validate et terraform plan ? Lequel a besoin du cluster ?
+
+- **`validate`** vérifie seulement la syntaxe et la cohérence des fichiers `.tf`, hors ligne. Il **n'a pas besoin du cluster**.
+- **`plan`** compare la configuration au state et à l'état réel du cluster, puis liste ce qu'il faudrait créer, modifier ou supprimer. Il **a besoin d'accéder au cluster**, d'où le kubeconfig.
+
+### Q10. Pourquoi -auto-approve est-il indispensable dans un robot ? Quel garde-fou le remplace ?
+
+Sans `-auto-approve`, `apply` attend qu'on tape `yes`. Le robot n'a pas de clavier : il resterait bloqué ou échouerait.
+
+**Garde-fou :** `plan -out=tfplan` enregistre le plan exact (lisible dans les logs), puis `apply tfplan` applique **uniquement ce plan**, sans rien recalculer. Et le CD ne démarre que si la CI (`fmt` + `validate`) est verte.
