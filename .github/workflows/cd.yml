@@ -110,15 +110,16 @@ jobs:
           test -s ~/.kube/config || (echo "KUBECONFIG_CONTENT is empty or invalid base64" && exit 1)
           kubectl config current-context
 
+      # sed écrit le tag SHA dans le manifeste (sur le robot uniquement) :
+      # une seule révision par déploiement, donc rollout undo revient à la version saine précédente
+      - name: Mettre à jour l'image du conteneur
+        run: |
+          sed -i "s|image: .*/fastapi-app:.*|image: ${{ secrets.DOCKERHUB_USERNAME }}/fastapi-app:${{ needs.docker-build-push.outputs.image_tag }}|" k8s/deployment.yml
+          grep "image:" k8s/deployment.yml
+
       - name: Appliquer les manifestes Kubernetes
         run: |
           kubectl apply -f k8s/ -n $NAMESPACE
-
-      - name: Mettre à jour l'image du conteneur
-        run: |
-          kubectl set image deployment/fastapi-deployment \
-            fastapi=${{ secrets.DOCKERHUB_USERNAME }}/fastapi-app:${{ needs.docker-build-push.outputs.image_tag }} \
-            -n $NAMESPACE
 
       - name: Suivre l'état du déploiement (Rollout Status)
         run: |
