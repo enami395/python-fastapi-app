@@ -166,3 +166,22 @@ Il faut les deux : la Route pointe vers le Service, et le Service pointe vers le
 ### Q17. Pourquoi http://…/docs marchait mais pas https://…/docs ?
 
 La Route n'avait **aucune config TLS** : le routeur ne savait servir que du HTTP pour elle. En HTTPS, il ne trouve aucune route correspondante, d'où « Application is not available ». Le problème venait de la Route, pas des pods. On l'a corrigé avec `tls: termination: edge`.
+
+## Partie 8 – La preuve : un git push met l'application à jour
+
+### 8.1 – Relevé avant / après (expérience A)
+
+| Élément | Commande | Avant | Après |
+|---|---|---|---|
+| Message de l'API | `curl https://<HOST>/` | `{"message":"the server is now active"}` | _à compléter_ |
+| Tag de l'image | `oc get deployment … -o jsonpath=…image` | `enamisa/fastapi-app:1647adb` | _à compléter_ |
+| Noms des pods | `oc get pods -n imanesaoudi2004-dev` | `fastapi-deployment-7d95cb6fcb-46gkn`, `fastapi-deployment-7d95cb6fcb-btbj2` | _à compléter_ |
+| Historique des révisions | `oc rollout history deployment/fastapi-deployment` | dernière révision : **12** | _à compléter_ |
+
+### Q18. Pourquoi le CD apparaît-il alors qu'il n'a rien déployé ? Quelle ligne ?
+
+`on: workflow_run: types: [completed]` déclenche le CD à **chaque fin** de CI, qu'elle réussisse ou échoue. C'est la ligne `if: ${{ github.event.workflow_run.conclusion == 'success' }}` du job `docker-build-push` qui le fait sauter (skipped). Les jobs suivants sont sautés eux aussi, via `needs`.
+
+### Q19. Pourquoi le nouveau titre n'est-il visible qu'après le déploiement des nouveaux pods ?
+
+Un conteneur lit ses variables d'environnement (`envFrom: configMapRef`) **une seule fois, au démarrage**. Modifier la ConfigMap ne change pas les pods déjà lancés : seuls les nouveaux pods créés par le rollout lisent le nouveau `APP_NAME`.

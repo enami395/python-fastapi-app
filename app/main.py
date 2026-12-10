@@ -10,7 +10,7 @@ app = FastAPI(
 # test filtre
 @app.get("/")
 def root():
-    return {"message": "the server is now active"}
+    return {"message": "Bonjour de Imane - version 2"}
 
 
 @app.get("/health")
