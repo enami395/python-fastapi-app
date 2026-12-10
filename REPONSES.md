@@ -142,6 +142,12 @@ Host : `fastapi-route-imanesaoudi2004-dev.apps.rm2.thpm.p1.openshiftapps.com`. E
 
 ![HTTPS sans TLS : Application is not available](route-https-sans-tls.png)
 
+### 7.2 – Route sécurisée (TLS edge)
+
+`https://fastapi-route-imanesaoudi2004-dev.apps.rm2.thpm.p1.openshiftapps.com/docs` s'affiche avec le cadenas ; `http://` répond 302 → `https://`.
+
+![HTTPS avec TLS edge](route-https-tls.png)
+
 ### Q16. Différence entre un Service et une Route ? Pourquoi les deux ?
 
 - **Service (ClusterIP) :** adresse **interne** stable, qui répartit le trafic vers les pods `app: fastapi`.
