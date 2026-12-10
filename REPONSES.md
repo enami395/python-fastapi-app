@@ -65,3 +65,14 @@ Namespace : `imanesaoudi2004-dev` · App : https://fastapi-route-imanesaoudi2004
 **Q18.** `on: workflow_run: types: [completed]` déclenche le CD même si la CI échoue. La ligne `if: ${{ github.event.workflow_run.conclusion == 'success' }}` fait sauter les jobs.
 
 **Q19.** Un conteneur lit ses variables d'environnement au démarrage seulement. Seuls les nouveaux pods voient le nouveau `APP_NAME`.
+
+## Partie 9 – Échec contrôlé et retour arrière
+
+Faute `app.mainn:app` dans le Dockerfile : CI verte, mais Rollout Status en timeout. Le pod est en `CrashLoopBackOff` (`No module named 'app.mainn'`), et le site répond toujours (anciens pods conservés).
+
+![Rollout Status en timeout](rollout-timeout.png)
+![Retour arrière manuel](rollout-undo.png)
+
+**Q20.** Après 120 s sans pods prêts, `rollout status` échoue et le job devient rouge, mais rien n'est supprimé. Avec `maxUnavailable: 0` et la readinessProbe, le nouveau pod n'est jamais prêt, donc il ne reçoit pas de trafic, et les anciens pods continuent de servir les utilisateurs.
+
+**Q21.** `rollout undo` ne corrige que le cluster : Git contient toujours la faute, et le prochain push la redéploierait. Il faut corriger la source de vérité avec `git revert` (ou un fix), puis `git push`.
