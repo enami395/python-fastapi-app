@@ -136,6 +136,12 @@ Un job ne peut lire `needs.<job>.outputs` que pour les jobs **listés directemen
 
 ## Partie 7 – Rendre l'application publique avec une Route
 
+### 7.1 – Route sans TLS
+
+Host : `fastapi-route-imanesaoudi2004-dev.apps.rm2.thpm.p1.openshiftapps.com`. En `http://…/docs`, on obtient 200 (Swagger). En `https://…/docs`, on obtient 503 :
+
+![HTTPS sans TLS : Application is not available](route-https-sans-tls.png)
+
 ### Q16. Différence entre un Service et une Route ? Pourquoi les deux ?
 
 - **Service (ClusterIP) :** adresse **interne** stable, qui répartit le trafic vers les pods `app: fastapi`.
