@@ -112,3 +112,24 @@ Il ne faut jamais le committer, et le `.gitignore` exclut `*.tfstate`, `*.tfstat
 
 - **Secrets en clair :** le state peut contenir des données sensibles (valeurs de ressources, identifiants).
 - **Conflits :** une copie dans Git devient vite obsolète ou divergente si plusieurs personnes ou runs l'utilisent, et il n'y a pas de verrou. Le backend, lui, gère un **verrou** (lock).
+
+## Partie 6 – CD, étape 3 : déployer l'application sur OpenShift
+
+Les manifestes `k8s/` ne contiennent pas de namespace : il est fourni par le workflow (`-n $NAMESPACE`, depuis `vars.OPENSHIFT_NAMESPACE`). Image : `enamisa/fastapi-app`, remplacée par le tag SHA via `kubectl set image`.
+
+### Q13. Différence entre readinessProbe et livenessProbe ?
+
+- **readinessProbe :** « prêt à recevoir du trafic ? ». Si elle échoue, le pod est **retiré du Service** et ne reçoit plus de requêtes, mais il n'est pas redémarré.
+- **livenessProbe :** « encore vivant ? ». Si elle échoue, Kubernetes **redémarre** le conteneur.
+
+C'est la **readinessProbe** qui empêche un pod défectueux de recevoir du trafic pendant une mise à jour. Le rollout attend aussi qu'elle soit OK avant d'arrêter un ancien pod.
+
+### Q14. À quoi sert maxUnavailable: 0 ?
+
+Pendant la mise à jour, le nombre de pods **prêts** ne descend jamais sous `replicas` (2). Kubernetes crée d'abord un nouveau pod (`maxSurge: 1`), attend qu'il soit prêt, puis supprime un ancien.
+
+Pour les utilisateurs, cela garantit **aucune coupure de service** : il y a toujours au moins 2 pods pour répondre.
+
+### Q15. Pourquoi needs: [terraform-infra, docker-build-push] ?
+
+Un job ne peut lire `needs.<job>.outputs` que pour les jobs **listés directement** dans son `needs`. La dépendance indirecte (via `terraform-infra`) suffit pour l'ordre, mais **pas** pour l'accès aux outputs. `k8s-deploy` a besoin de `needs.docker-build-push.outputs.image_tag` : il doit donc citer `docker-build-push` explicitement.
