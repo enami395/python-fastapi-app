@@ -81,3 +81,34 @@ Sans cela, si un second push arrive pendant que la CI ou le CD tourne, le CD ré
 Sans `-auto-approve`, `apply` attend qu'on tape `yes`. Le robot n'a pas de clavier : il resterait bloqué ou échouerait.
 
 **Garde-fou :** `plan -out=tfplan` enregistre le plan exact (lisible dans les logs), puis `apply tfplan` applique **uniquement ce plan**, sans rien recalculer. Et le CD ne démarre que si la CI (`fmt` + `validate`) est verte.
+
+### 5.4 – Vérification
+
+Le CD (run #2) est vert : Terraform a créé la ConfigMap `fastapi-config` dans `imanesaoudi2004-dev`.
+
+![CD vert avec le job Terraform](cd-terraform-vert.png)
+
+`oc get configmap fastapi-config -n imanesaoudi2004-dev -o yaml` → `APP_NAME: fastapi-starter`, `ENVIRONMENT: production`.
+
+Remarque : un premier essai avait échoué (`configmaps is forbidden ... namespace "imanesaoudi2004-dev\r\n"`) car la variable `OPENSHIFT_NAMESPACE` contenait un retour à la ligne. Après correction de la variable, le job est passé.
+
+### 5.5 – Terraform sans mémoire
+
+Après **Re-run all jobs**, l'étape Apply échoue : `configmaps "fastapi-config" already exists`.
+
+![Apply échoue : already exists](cd-terraform-already-exists.png)
+
+### Q11. Pourquoi la 2e exécution a-t-elle échoué, et que contient le state ?
+
+Au 1er run, Terraform a créé la ConfigMap et l'a noté dans `terraform.tfstate`, **sur le runner**. Le runner est détruit à la fin du job, et le state avec lui. Au 2e run, Terraform repart d'un state vide : il croit que la ConfigMap n'existe pas, tente de la créer, et le cluster répond qu'elle existe déjà.
+
+Le **state** contient la liste des ressources gérées par Terraform, avec leurs identifiants réels (ici `imanesaoudi2004-dev/fastapi-config`), leurs attributs et les dépendances entre elles. C'est le lien entre le code et la réalité.
+
+### Q12. Où le state est-il stocké maintenant ? Pourquoi ne jamais le committer ?
+
+Grâce au **backend `kubernetes`**, le state est rangé dans un **Secret Kubernetes** de mon projet (`tfstate-default-fastapi-state`, dans `imanesaoudi2004-dev`). Il survit au runner, et chaque run le relit.
+
+Il ne faut jamais le committer, et le `.gitignore` exclut `*.tfstate`, `*.tfstate.*`, `tfplan` et `.terraform/` :
+
+- **Secrets en clair :** le state peut contenir des données sensibles (valeurs de ressources, identifiants).
+- **Conflits :** une copie dans Git devient vite obsolète ou divergente si plusieurs personnes ou runs l'utilisent, et il n'y a pas de verrou. Le backend, lui, gère un **verrou** (lock).

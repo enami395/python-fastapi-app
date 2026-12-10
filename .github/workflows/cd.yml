@@ -48,6 +48,7 @@ jobs:
     environment: production
     env:
       TF_VAR_namespace_name: ${{ vars.OPENSHIFT_NAMESPACE }}
+      KUBE_NAMESPACE: ${{ vars.OPENSHIFT_NAMESPACE }}
     defaults:
       run:
         working-directory: ./terraform
@@ -61,14 +62,15 @@ jobs:
         with:
           terraform_version: 1.9.0
 
-      - name: Initialiser Terraform
-        run: terraform init
-
+      # Le kubeconfig doit exister AVANT init : le backend kubernetes s'y connecte
       - name: Configurer le kubeconfig
         run: |
           mkdir -p ~/.kube
           echo "${{ secrets.KUBECONFIG_CONTENT }}" > ~/.kube/config
           chmod 600 ~/.kube/config
+
+      - name: Initialiser Terraform
+        run: terraform init
 
       - name: Vérifier le formatage et la syntaxe
         run: |
