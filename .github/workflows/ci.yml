@@ -75,7 +75,7 @@ jobs:
           fi
           cd terraform
           terraform fmt -check -recursive
-          terraform init -backend=false -input=false
+          for i in 1 2 3; do terraform init -backend=false -input=false && break; [ $i -eq 3 ] && exit 1; sleep 15; done
           terraform validate
 
   k8s-validate:

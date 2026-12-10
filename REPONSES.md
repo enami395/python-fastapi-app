@@ -1,6 +1,10 @@
 # TP – CD d'une API FastAPI sur OpenShift
 
-Namespace : `imanesaoudi2004-dev` · App : https://fastapi-route-imanesaoudi2004-dev.apps.rm2.thpm.p1.openshiftapps.com
+Namespace : `imanesaoudi2004-dev`
+
+- **App (HTTPS) :** https://fastapi-route-imanesaoudi2004-dev.apps.rm2.thpm.p1.openshiftapps.com
+- **Run CD vert (Build & Push → Terraform → Kubernetes) :** https://github.com/enami395/python-fastapi-app/actions/runs/48452319586
+- **State persistant :** `oc get secrets | grep tfstate` → `tfstate-default-fastapi-state   Opaque   1`
 
 **Q1.** Le cluster kind est éphémère : il est détruit à la fin du job et n'a pas d'URL publique. On ne peut donc pas voir une app en ligne se mettre à jour.
 
@@ -72,6 +76,10 @@ Faute `app.mainn:app` dans le Dockerfile : CI verte, mais Rollout Status en time
 
 ![Rollout Status en timeout](rollout-timeout.png)
 ![Retour arrière manuel](rollout-undo.png)
+
+**9.4 :** l'étape `if: failure()` lance `kubectl rollout undo`. Le job reste rouge, mais le cluster revient seul à la version saine.
+
+![Retour arrière automatique](rollback-auto.png)
 
 **Q20.** Après 120 s sans pods prêts, `rollout status` échoue et le job devient rouge, mais rien n'est supprimé. Avec `maxUnavailable: 0` et la readinessProbe, le nouveau pod n'est jamais prêt, donc il ne reçoit pas de trafic, et les anciens pods continuent de servir les utilisateurs.
 
