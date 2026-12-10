@@ -55,6 +55,13 @@ Namespace : `imanesaoudi2004-dev` · App : https://fastapi-route-imanesaoudi2004
 
 ![CI rouge, CD ignoré](ci-rouge-cd-skipped.png)
 
+## Expérience B – Infra modifiée par Git
+
+![Terraform : 1 changed](terraform-1-changed.png)
+
+- ConfigMap : `{"APP_NAME":"api-imane","ENVIRONMENT":"production"}`
+- `curl -s https://<HOST>/openapi.json | head -c 200` → `{"openapi":"3.1.0","info":{"title":"api-imane","version":"0.1.0"}, ...`
+
 **Q18.** `on: workflow_run: types: [completed]` déclenche le CD même si la CI échoue. La ligne `if: ${{ github.event.workflow_run.conclusion == 'success' }}` fait sauter les jobs.
 
 **Q19.** Un conteneur lit ses variables d'environnement au démarrage seulement. Seuls les nouveaux pods voient le nouveau `APP_NAME`.
